@@ -1,0 +1,159 @@
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="46" height="30" viewBox="0 0 236 128" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 78 C60 70 150 66 210 66 C224 66 230 70 224 76 C214 84 150 88 60 88 L30 88 C20 88 14 84 18 78 Z" fill="#e8f1fd" stroke="#9fc0ec"/>
+        <g fill="#1b4b8a"><circle cx="86" cy="75" r="3"/><circle cx="106" cy="75" r="3"/><circle cx="126" cy="74" r="3"/><circle cx="146" cy="73" r="3"/><circle cx="166" cy="73" r="3"/></g>
+        <path d="M210 66 C222 66 230 70 224 76 L206 76 C206 72 207 68 210 66 Z" fill="#2e86de"/>
+        <path d="M96 64 L150 30 L162 30 L132 64 Z" fill="#2e86de"/>
+        <path d="M24 78 L10 40 L22 40 L46 72 Z" fill="#2e86de"/>
+        <ellipse cx="120" cy="46" rx="8" ry="5" fill="#0b1f3a"/>
+      </svg>
+      <div><div class="bt">Fokker 50<br>Parts Store</div><div class="bs">LOCATOR &amp; ISSUE TRACKER</div></div>
+    </div>
+    <nav class="nav">
+      <button class="navitem active" data-tab="find">&#128269; Find &amp; Update</button>
+      <button class="navitem" data-tab="dash">&#128202; Dashboard</button>
+      <button class="navitem" data-tab="taken">&#128230; Off the shelf <span class="cnt" id="takenTabCount">0</span></button>
+      <button class="navitem" data-tab="log">&#128336; History</button>
+      <button class="navitem" data-tab="data">&#128190; Backup / Export</button>
+    </nav>
+    <div class="operator">
+      <div class="lbl">Operator on this session</div>
+      <div class="who-row">
+        <div class="avatar" id="avatar">?</div>
+        <input id="whoami" type="text" placeholder="type your name" autocomplete="off">
+      </div>
+      <div class="note">Everything you mark (issued, missing, AMICOS) is logged under this name &amp; date.</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">Find &amp; Update Parts</h1>
+      <div class="sub">Search across all 15 stocks, see live status, and mark a part Issued, Missing, or Moved to AMICOS in one tap.</div>
+    </div>
+    <div class="content">
+      <div id="warn" class="warnbanner"></div>
+
+      <div class="view active" id="view-find">
+        <div class="stats">
+          <div class="stat total"><span class="ic">&#128203;</span><div class="n" id="sTotal">0</div><div class="l">Total parts</div></div>
+          <div class="stat avail"><span class="ic">&#9989;</span><div class="n" id="sAvail">0</div><div class="l">On the shelf</div></div>
+          <div class="stat iss"><span class="ic">&#128228;</span><div class="n" id="sIssued">0</div><div class="l">Issued out</div></div>
+          <div class="stat mis"><span class="ic">&#10067;</span><div class="n" id="sMissing">0</div><div class="l">Missing</div></div>
+          <div class="stat ami"><span class="ic">&#128260;</span><div class="n" id="sAmicos">0</div><div class="l">In AMICOS</div></div>
+        </div>
+        <div class="controls">
+          <input id="search" type="text" placeholder="Search description, part no, serial no, or location across ALL stocks..." autocomplete="off">
+          <select id="fStock"><option value="">All stock areas</option></select>
+          <select id="fStatus">
+            <option value="">All status</option>
+            <option value="shelf">On shelf</option>
+            <option value="issued">Issued out</option>
+            <option value="missing">Missing</option>
+            <option value="amicos">In AMICOS</option>
+          </select>
+          <label class="chk" title="Show every stock that holds the same part number together"><input type="checkbox" id="groupPN"> &#128279; Group same part no.</label>
+          <button class="btn ghost sm" id="clearBtn">Clear</button>
+        </div>
+        <div class="hint" id="resultHint"></div>
+        <table>
+          <thead><tr>
+            <th style="width:28%">Part</th><th>Part No / Serial</th><th>Location</th>
+            <th>Status</th><th style="width:210px">Actions</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+
+      <div class="view" id="view-dash">
+        <div class="stats">
+          <div class="stat total"><span class="ic">&#128203;</span><div class="n" id="dTotal">0</div><div class="l">Total parts</div></div>
+          <div class="stat iss"><span class="ic">&#128228;</span><div class="n" id="dIssued">0</div><div class="l">Issued out</div></div>
+          <div class="stat mis"><span class="ic">&#10067;</span><div class="n" id="dMissing">0</div><div class="l">Missing</div></div>
+          <div class="stat ami"><span class="ic">&#128260;</span><div class="n" id="dAmicos">0</div><div class="l">In AMICOS</div></div>
+          <div class="stat"><span class="ic">&#128101;</span><div class="n" id="dPeople">0</div><div class="l">People active</div></div>
+        </div>
+        <div class="dashgrid">
+          <div class="card">
+            <h2>Parts by stock area</h2>
+            <div class="csub">Share of total inventory held in each location</div>
+            <div class="donutwrap">
+              <svg id="donut" width="320" height="320" viewBox="0 0 320 320"></svg>
+              <div class="donut-center"><div class="dc-n" id="donutTotal">0</div><div class="dc-l">parts</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Breakdown &amp; percentages</h2>
+            <div class="csub">Largest stock at the top</div>
+            <div class="legend" id="legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="view-taken">
+        <div class="hint">Parts that are <b>no longer on the shelf</b> &mdash; issued, missing, or moved to AMICOS. Tap <b>Back on shelf</b> once a part is returned/found.</div>
+        <table>
+          <thead><tr><th>Part</th><th>Part No / Serial</th><th>Location</th><th>Status</th><th>By &amp; date</th><th></th></tr></thead>
+          <tbody id="takenRows"></tbody>
+        </table>
+      </div>
+
+      <div class="view" id="view-log">
+        <div class="toolbar">
+          <select id="logPerson"><option value="">All people</option></select>
+          <select id="logAction"><option value="">All actions</option><option value="ISSUED">Issued</option><option value="MISSING">Missing</option><option value="AMICOS">AMICOS</option><option value="RESET">Back on shelf</option></select>
+          <button class="btn ghost sm" id="exportLog">&#11015; Export history (CSV)</button>
+        </div>
+        <div class="logwrap" id="logList"></div>
+      </div>
+
+      <div class="view" id="view-data">
+        <div class="card" style="margin-bottom:16px">
+          <h2>Keep your data safe</h2>
+          <div class="csub">Activity is saved in this PC's browser. Export a backup regularly and keep it on OneDrive.</div>
+          <div class="toolbar" style="margin-bottom:0">
+            <button class="btn" id="expInv">&#11015; Export full inventory + status (Excel CSV)</button>
+            <button class="btn ghost" id="expBackup">&#11015; Save backup file (.json)</button>
+            <button class="btn ghost" id="impBackup">&#11014; Restore from backup (.json)</button>
+            <input type="file" id="impFile" accept=".json" style="display:none">
+          </div>
+        </div>
+        <div class="hint">The inventory CSV opens in Excel with <b>STATUS / BY / DATE / NOTE</b> columns filled in &mdash; use it to update your master file.</div>
+      </div>
+
+      <footer>Single self-contained file &middot; works offline &middot; keep it on the shared PC &#9992;</footer>
+    </div>
+  </main>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="mhead" id="mHead">
+      <h3 id="mTitle">Update part</h3>
+      <div class="mdesc" id="mDesc"></div>
+    </div>
+    <div class="mbody">
+      <label>Action</label>
+      <select id="mAction">
+        <option value="issued">&#128228; Issue out (taken by a person)</option>
+        <option value="missing">&#10067; Mark as Missing (not at location)</option>
+        <option value="amicos">&#128260; Moved to AMICOS system</option>
+      </select>
+      <label id="mWhoLbl">Your name *</label>
+      <input id="mWho" type="text" placeholder="who is doing this">
+      <label>Quantity (optional)</label>
+      <input id="mQty" type="text" placeholder="e.g. 1">
+      <label>Note (optional)</label>
+      <textarea id="mNote" rows="2" placeholder="e.g. fitted to LJY / shelf empty / AMICOS ref no..."></textarea>
+      <div class="dateline" id="mDate">Date: &mdash;</div>
+      <div class="row">
+        <button class="btn ghost" id="mCancel">Cancel</button>
+        <button class="btn issue" id="mConfirm">&#10003; Save</button>
+      </div>
+    </div>
+  </div>
+</div>

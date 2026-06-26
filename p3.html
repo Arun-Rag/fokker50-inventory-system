@@ -1,0 +1,172 @@
+<script>
+const PARTS = __PARTS_DATA__;
+const KEY='fokker_inv_state_v2', NAMEKEY='fokker_inv_name';
+let state=load(), pendingId=null;
+
+const STATES={
+  issued:{label:'Issued out',badge:'ISSUED',pill:'iss',lb:'lb-iss',verb:'Issue out',icon:'📤',head:'linear-gradient(120deg,#9f1239,#e11d48)'},
+  missing:{label:'Missing',badge:'MISSING',pill:'mis',lb:'lb-mis',verb:'Mark Missing',icon:'❓',head:'linear-gradient(120deg,#92400e,#d97706)'},
+  amicos:{label:'In AMICOS',badge:'AMICOS',pill:'ami',lb:'lb-ami',verb:'Move to AMICOS',icon:'🔄',head:'linear-gradient(120deg,#3b2f8c,#6d5ae6)'}
+};
+
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.marks)return s;}catch(e){}
+  // migrate old v1 format if present
+  try{const o=JSON.parse(localStorage.getItem('fokker_inv_state_v1'));
+    if(o&&o.taken){const marks={};Object.keys(o.taken).forEach(id=>{const t=o.taken[id];marks[id]={state:'issued',by:t.by,ts:t.ts,qty:t.qty,note:t.note};});
+      return{marks,log:(o.log||[]).map(e=>({...e,action:e.action==='TAKE'?'ISSUED':(e.action==='RETURN'?'RESET':e.action)}))};}}catch(e){}
+  return{marks:{},log:[]};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){warn('Could not save - storage may be full or blocked. Export a backup now.');}}
+function warn(m){const w=document.getElementById('warn');w.textContent='⚠️ '+m;w.classList.add('show');}
+function fmt(ts){const d=new Date(ts);return d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function fmtDate(ts){return new Date(ts).toLocaleDateString(undefined,{weekday:'short',year:'numeric',month:'short',day:'numeric'});}
+function fmtTime(ts){return new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function esc(s){return(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function initials(n){n=(n||'').trim();if(!n)return'?';const p=n.split(/\s+/);return((p[0][0]||'')+(p[1]?p[1][0]:'')).toUpperCase();}
+function mark(id){return state.marks[id];}
+
+const stocks=[...new Set(PARTS.map(p=>p.stock))].sort();
+const fStock=document.getElementById('fStock');
+stocks.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;fStock.appendChild(o);});
+
+const whoami=document.getElementById('whoami');
+function setAvatar(){document.getElementById('avatar').textContent=initials(whoami.value);}
+whoami.value=localStorage.getItem(NAMEKEY)||'';setAvatar();
+whoami.addEventListener('input',()=>{localStorage.setItem(NAMEKEY,whoami.value.trim());setAvatar();});
+
+function counts(){const c={issued:0,missing:0,amicos:0};Object.values(state.marks).forEach(m=>{if(c[m.state]!=null)c[m.state]++;});c.off=c.issued+c.missing+c.amicos;c.shelf=PARTS.length-c.off;return c;}
+function refreshStats(){
+  const c=counts();
+  document.getElementById('sTotal').textContent=PARTS.length.toLocaleString();
+  document.getElementById('sAvail').textContent=c.shelf.toLocaleString();
+  document.getElementById('sIssued').textContent=c.issued.toLocaleString();
+  document.getElementById('sMissing').textContent=c.missing.toLocaleString();
+  document.getElementById('sAmicos').textContent=c.amicos.toLocaleString();
+  document.getElementById('takenTabCount').textContent=c.off;
+}
+
+const PALETTE=['#2e86de','#e11d48','#16a34a','#d97706','#6d5ae6','#0891b2','#db2777','#65a30d',
+  '#f59e0b','#4f46e5','#0d9488','#dc2626','#9333ea','#2563eb','#84cc16','#ea580c'];
+function buildDashboard(){
+  const cc={};PARTS.forEach(p=>cc[p.stock]=(cc[p.stock]||0)+1);
+  const total=PARTS.length;
+  const rows=Object.entries(cc).map(([k,v])=>({name:k,n:v,pct:v/total*100})).sort((a,b)=>b.n-a.n);
+  rows.forEach((rw,i)=>rw.color=PALETTE[i%PALETTE.length]);
+  const svg=document.getElementById('donut');const cx=160,cy=160,rad=108,sw=40,C=2*Math.PI*rad;
+  let segs='',off=0;
+  rows.forEach(rw=>{const len=rw.pct/100*C;
+    segs+='<circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="none" stroke="'+rw.color+'" stroke-width="'+sw+'" '+
+      'stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" '+
+      'transform="rotate(-90 '+cx+' '+cy+')"><title>'+rw.name+': '+rw.n+' ('+rw.pct.toFixed(1)+'%)</title></circle>';
+    off+=len;});
+  svg.innerHTML='<circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="none" stroke="#eef2f7" stroke-width="'+sw+'"/>'+segs;
+  document.getElementById('donutTotal').textContent=total.toLocaleString();
+  document.getElementById('legend').innerHTML=rows.map(rw=>'<div class="legrow">'+
+    '<span class="swatch" style="background:'+rw.color+'"></span>'+
+    '<span class="name" title="'+esc(rw.name)+'">'+esc(rw.name)+'</span>'+
+    '<span class="bar"><i style="width:'+Math.max(3,rw.pct).toFixed(1)+'%;background:'+rw.color+'"></i></span>'+
+    '<span class="cn">'+rw.n.toLocaleString()+'</span>'+
+    '<span class="pct">'+rw.pct.toFixed(1)+'%</span></div>').join('');
+  const c=counts();
+  document.getElementById('dTotal').textContent=total.toLocaleString();
+  document.getElementById('dIssued').textContent=c.issued.toLocaleString();
+  document.getElementById('dMissing').textContent=c.missing.toLocaleString();
+  document.getElementById('dAmicos').textContent=c.amicos.toLocaleString();
+  document.getElementById('dPeople').textContent=new Set(state.log.map(e=>e.by)).size;
+}
+
+const LIMIT=400;
+function currentFilter(){
+  const q=document.getElementById('search').value.trim().toLowerCase();
+  const st=document.getElementById('fStock').value, stat=document.getElementById('fStatus').value;
+  let res=PARTS;
+  if(st)res=res.filter(p=>p.stock===st);
+  if(q){const t=q.split(/\s+/);res=res.filter(p=>{const h=(p.desc+' '+p.pn+' '+p.sn+' '+p.loc).toLowerCase();return t.every(x=>h.includes(x));});}
+  if(stat==='shelf')res=res.filter(p=>!mark(p.id));
+  else if(stat)res=res.filter(p=>mark(p.id)&&mark(p.id).state===stat);
+  return res;
+}
+function norm(s){return(s||'').trim().toUpperCase();}
+function escRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+function searchTerms(){return document.getElementById('search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);}
+function hl(text){let s=esc(text);searchTerms().forEach(t=>{const re=new RegExp('('+escRe(t)+')','ig');s=s.replace(re,'<mark>$1</mark>');});return s;}
+function statusCell(p){const m=mark(p.id);if(!m)return'<span class="pill av">ON SHELF</span>';const S=STATES[m.state];
+  return '<span class="pill '+S.pill+'">'+S.badge+'</span><div class="markinfo">👤 '+esc(m.by)+' · 📅 '+fmtDate(m.ts)+(m.note?'<br>📝 '+esc(m.note):'')+'</div>';}
+function actionCell(p){const m=mark(p.id);
+  if(m)return '<div class="actions"><button class="btn reset sm" onclick="doReset('+p.id+')">↩ Back on shelf</button></div>';
+  return '<div class="actions">'+
+    '<button class="btn issue sm" onclick="askAction('+p.id+',\'issued\')">Issue</button>'+
+    '<button class="btn miss sm" onclick="askAction('+p.id+',\'missing\')">Missing</button>'+
+    '<button class="btn amicos sm" onclick="askAction('+p.id+',\'amicos\')">AMICOS</button></div>';}
+
+function rowClass(p){const m=mark(p.id);return m?('m-'+m.state):'';}
+
+function renderRows(){
+  const res=currentFilter(),tb=document.getElementById('rows'),hint=document.getElementById('resultHint');
+  const grouped=document.getElementById('groupPN').checked;
+  if(!res.length){tb.innerHTML='<tr><td colspan="5" class="empty">No parts match. Check spelling or clear filters.</td></tr>';hint.textContent='0 results.';return;}
+  const stockSet=new Set(res.map(p=>p.stock));
+  const across=' across '+stockSet.size+' stock area'+(stockSet.size>1?'s':'');
+  if(grouped){
+    const map=new Map();
+    res.forEach(p=>{const key=p.pn?('PN:'+norm(p.pn)):('DS:'+norm(p.desc));if(!map.has(key))map.set(key,[]);map.get(key).push(p);});
+    const groups=[...map.values()].sort((a,b)=>b.length-a.length);
+    hint.textContent=res.length.toLocaleString()+' unit'+(res.length>1?'s':'')+' in '+groups.length.toLocaleString()+' part group'+(groups.length>1?'s':'')+across+(groups.length>LIMIT?' - showing first '+LIMIT:'')+'.';
+    let html='';
+    groups.slice(0,LIMIT).forEach(items=>{const f=items[0],sIn=new Set(items.map(x=>x.stock));
+      html+='<tr class="grouphead"><td colspan="5"><span class="desc">'+(hl(f.desc)||'—')+'</span> <span class="meta">· PN '+(hl(f.pn)||'—')+'</span><span class="gcount">'+items.length+' unit'+(items.length>1?'s':'')+' · '+sIn.size+' stock'+(sIn.size>1?'s':'')+'</span></td></tr>';
+      items.forEach(p=>{
+        html+='<tr class="ginst '+rowClass(p)+'">'+
+          '<td><div class="meta">SN: '+(hl(p.sn)||'—')+(p.qty?' · Qty: '+esc(p.qty):'')+'</div></td>'+
+          '<td><span class="stockchip">'+hl(p.stock)+'</span></td>'+
+          '<td><span class="loc">'+(hl(p.loc)||'—')+'</span></td>'+
+          '<td>'+statusCell(p)+'</td><td>'+actionCell(p)+'</td></tr>';});
+    });
+    tb.innerHTML=html;return;
+  }
+  hint.textContent=(res.length>LIMIT?('Showing first '+LIMIT+' of '+res.length.toLocaleString()):(res.length.toLocaleString()+' result'+(res.length>1?'s':'')))+across+'.';
+  tb.innerHTML=res.slice(0,LIMIT).map(p=>
+    '<tr class="'+rowClass(p)+'">'+
+      '<td><div class="desc">'+(hl(p.desc)||'—')+'</div>'+
+        '<div class="meta"><span class="stockchip">'+hl(p.stock)+'</span> '+(p.qty?('Qty: '+esc(p.qty)):'')+'</div>'+
+        (p.notes?'<div class="meta">'+esc(p.notes)+'</div>':'')+'</td>'+
+      '<td><div>'+(hl(p.pn)||'—')+'</div><div class="meta">SN: '+(hl(p.sn)||'—')+'</div></td>'+
+      '<td><span class="loc">'+(hl(p.loc)||'—')+'</span></td>'+
+      '<td>'+statusCell(p)+'</td><td>'+actionCell(p)+'</td></tr>').join('');
+}
+
+function renderTaken(){
+  const ids=Object.keys(state.marks).map(Number),tb=document.getElementById('takenRows');
+  if(!ids.length){tb.innerHTML='<tr><td colspan="6" class="empty">Everything is on the shelf right now. 🎉</td></tr>';return;}
+  const items=ids.map(id=>({p:PARTS.find(x=>x.id===id),m:state.marks[id]})).filter(x=>x.p).sort((a,b)=>b.m.ts-a.m.ts);
+  tb.innerHTML=items.map(o=>{const p=o.p,m=o.m,S=STATES[m.state];return '<tr class="m-'+m.state+'">'+
+    '<td><div class="desc">'+(esc(p.desc)||'—')+'</div><div class="meta"><span class="stockchip">'+esc(p.stock)+'</span> '+(m.qty?('Qty: '+esc(m.qty)):'')+'</div>'+(m.note?'<div class="meta">📝 '+esc(m.note)+'</div>':'')+'</td>'+
+    '<td><div>'+(esc(p.pn)||'—')+'</div><div class="meta">SN: '+(esc(p.sn)||'—')+'</div></td>'+
+    '<td><span class="loc">'+(esc(p.loc)||'—')+'</span></td>'+
+    '<td><span class="pill '+S.pill+'">'+S.badge+'</span></td>'+
+    '<td><span class="person"><span class="av">'+initials(m.by)+'</span>'+esc(m.by)+'</span><div class="meta">📅 '+fmtDate(m.ts)+' · '+fmtTime(m.ts)+'</div></td>'+
+    '<td><button class="btn reset sm" onclick="doReset('+p.id+')">↩ Back on shelf</button></td></tr>';}).join('');
+}
+
+function renderLog(){
+  const sel=document.getElementById('logPerson'),cur=sel.value;
+  const people=[...new Set(state.log.map(e=>e.by))].sort();
+  sel.innerHTML='<option value="">All people</option>'+people.map(p=>'<option '+(p===cur?'selected':'')+'>'+esc(p)+'</option>').join('');
+  const fp=sel.value,fa=document.getElementById('logAction').value;
+  let entries=[...state.log];
+  if(fp)entries=entries.filter(e=>e.by===fp);
+  if(fa)entries=entries.filter(e=>e.action===fa);
+  const el=document.getElementById('logList');
+  if(!entries.length){el.innerHTML='<div class="empty">No activity yet.</div>';return;}
+  const LB={ISSUED:'lb-iss',MISSING:'lb-mis',AMICOS:'lb-ami',RESET:'lb-res'};
+  const TXT={ISSUED:'ISSUED',MISSING:'MISSING',AMICOS:'AMICOS',RESET:'ON SHELF'};
+  el.innerHTML=entries.reverse().map(e=>'<div class="logitem">'+
+    '<span class="logbadge '+(LB[e.action]||'lb-res')+'">'+(TXT[e.action]||e.action)+'</span>'+
+    '<span class="person"><span class="av">'+initials(e.by)+'</span>'+esc(e.by)+'</span>'+
+    '<span><b>'+(esc(e.desc)||'—')+'</b> <span class="meta">('+(esc(e.pn)||'—')+')</span> · '+esc(e.stock)+' · <span class="loc">'+(esc(e.loc)||'—')+'</span>'+
+      (e.qty?' <span class="meta">· qty '+esc(e.qty)+'</span>':'')+(e.note?' <span class="meta">· '+esc(e.note)+'</span>':'')+'</span>'+
+    '<span class="lt">📅 '+fmtDate(e.ts)+'<br>'+fmtTime(e.ts)+'</span></div>').join('');
+}
+
+function renderAll(){refreshStats();renderRows();renderTaken();renderLog();buildDashboard();}

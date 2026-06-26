@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fokker 50 Parts Store — Locator &amp; Issue Tracker</title>
+<style>
+  :root{
+    --navy:#0b1f3a; --navy2:#13315c; --sky:#2e86de; --sky2:#1b6fd1;
+    --ink:#1f2a44; --muted:#6b7a90; --line:#e6ebf2; --bg:#eef2f7;
+    --green:#16a34a; --greenbg:#dcfce7; --red:#e11d48; --redbg:#ffe4e6;
+    --amber:#d97706; --amberbg:#fdecc8; --indigo:#6d5ae6; --indigobg:#e6e2fb;
+    --card:#ffffff;
+    --shadow:0 1px 3px rgba(16,32,64,.06),0 10px 30px rgba(16,32,64,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:"Segoe UI",-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);font-size:15px;line-height:1.45;background:#0b1f3a}
+  a{color:var(--sky)}
+
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:252px;flex-shrink:0;background:linear-gradient(180deg,#0b1f3a 0%,#10294b 60%,#163a68 100%);
+    color:#fff;display:flex;flex-direction:column;padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+  .brand{display:flex;align-items:center;gap:11px;padding:4px 8px 16px;border-bottom:1px solid rgba(255,255,255,.10)}
+  .brand .bt{font-weight:800;font-size:15px;line-height:1.15}
+  .brand .bs{font-size:10px;color:#9fc0ec;letter-spacing:.3px}
+  .nav{display:flex;flex-direction:column;gap:5px;margin-top:16px;flex:1}
+  .navitem{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:11px;border:none;
+    background:transparent;color:#cdddf2;font-size:14px;font-weight:600;cursor:pointer;text-align:left;width:100%;transition:.15s}
+  .navitem:hover{background:rgba(255,255,255,.09);color:#fff}
+  .navitem.active{background:var(--sky);color:#fff;box-shadow:0 6px 16px rgba(46,134,222,.4)}
+  .navitem .cnt{margin-left:auto;background:rgba(255,255,255,.22);padding:1px 9px;border-radius:20px;font-size:12px;font-weight:800}
+  .operator{margin-top:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);
+    border-radius:13px;padding:13px}
+  .operator .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:#9fc0ec}
+  .operator .who-row{display:flex;gap:9px;align-items:center;margin-top:9px}
+  .operator .avatar{width:36px;height:36px;border-radius:50%;background:var(--sky);display:flex;
+    align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0}
+  .operator input{flex:1;width:100%;background:rgba(255,255,255,.95);border:none;border-radius:9px;
+    padding:9px 10px;font-size:14px;color:var(--ink);font-weight:600}
+  .operator .note{font-size:10.5px;color:#9fc0ec;margin-top:9px;line-height:1.4}
+
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;
+    background:
+      radial-gradient(1200px 520px at 90% -10%, rgba(46,134,222,.16), transparent 60%),
+      radial-gradient(900px 520px at 0% 0%, rgba(27,75,138,.10), transparent 55%),
+      linear-gradient(170deg,#eef4fc 0%,#e1ebf8 60%,#d7e4f5 100%)}
+  .topbar{padding:22px 30px 0}
+  .topbar h1{margin:0;font-size:22px;font-weight:800;color:var(--navy)}
+  .topbar .sub{color:var(--muted);font-size:13px;margin-top:3px;max-width:760px}
+  .content{padding:18px 30px 44px;flex:1}
+  .warnbanner{background:var(--amberbg);border:1px solid #fcd34d;color:#92400e;padding:10px 14px;
+    border-radius:10px;font-size:13px;margin-bottom:14px;display:none}
+  .warnbanner.show{display:block}
+
+  .view{display:none;animation:fade .2s}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 18px;
+    box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .stat .n{font-size:26px;font-weight:800}
+  .stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+  .stat .ic{position:absolute;right:12px;top:12px;font-size:19px;opacity:.22}
+  .stat.total .n{color:var(--sky)} .stat.avail .n{color:var(--green)}
+  .stat.iss .n{color:var(--red)} .stat.mis .n{color:var(--amber)} .stat.ami .n{color:var(--indigo)}
+
+  .dashgrid{display:grid;grid-template-columns:380px 1fr;gap:18px}
+  @media(max-width:900px){.dashgrid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 4px;font-size:17px}
+  .card .csub{color:var(--muted);font-size:12px;margin-bottom:16px}
+  .donutwrap{display:flex;justify-content:center;align-items:center;position:relative}
+  .donut-center{position:absolute;text-align:center}
+  .donut-center .dc-n{font-size:30px;font-weight:800}
+  .donut-center .dc-l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .legend{margin-top:10px;columns:1}
+  .legrow{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid #f2f5f9;font-size:13px}
+  .legrow:last-child{border-bottom:none}
+  .swatch{width:13px;height:13px;border-radius:4px;flex-shrink:0}
+  .legrow .name{font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .legrow .pct{font-weight:800;width:54px;text-align:right}
+  .legrow .bar{width:120px;height:8px;background:#eef2f7;border-radius:6px;overflow:hidden;flex-shrink:0}
+  .legrow .bar i{display:block;height:100%;border-radius:6px}
+  .legrow .cn{color:var(--muted);width:48px;text-align:right;font-size:12px}
+
+  .controls{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;
+    margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;box-shadow:var(--shadow)}
+  .controls input[type=text]{flex:1;min-width:260px;padding:13px 16px;border:1px solid var(--line);
+    border-radius:11px;font-size:15px}
+  .controls input[type=text]:focus,.modal input:focus,.modal textarea:focus,.modal select:focus{outline:none;
+    border-color:var(--sky);box-shadow:0 0 0 3px rgba(46,134,222,.15)}
+  .controls select{padding:12px 12px;border:1px solid var(--line);border-radius:11px;font-size:14px;background:#fff}
+  .btn{padding:10px 16px;border:none;border-radius:10px;background:var(--sky);color:#fff;font-size:14px;
+    font-weight:700;cursor:pointer;transition:.15s}
+  .btn:hover{filter:brightness(1.06)}
+  .btn.ghost{background:#fff;color:var(--sky);border:1px solid var(--line)}
+  .btn.ghost:hover{background:#f6f9fd}
+  .btn.sm{padding:7px 11px;font-size:12.5px}
+  .btn.issue{background:var(--green)}
+  .btn.miss{background:#fff;color:var(--amber);border:1px solid var(--amber)}
+  .btn.miss:hover{background:var(--amberbg)}
+  .btn.amicos{background:#fff;color:var(--indigo);border:1px solid var(--indigo)}
+  .btn.amicos:hover{background:var(--indigobg)}
+  .btn.reset{background:#fff;color:var(--muted);border:1px solid var(--line)}
+  .btn.reset:hover{background:#f1f5f9}
+  .actions{display:flex;gap:6px;flex-wrap:wrap}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+  .hint{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;
+    border:1px solid var(--line);box-shadow:var(--shadow)}
+  thead th{background:#f7f9fc;text-align:left;padding:12px 14px;font-size:11px;text-transform:uppercase;
+    letter-spacing:.5px;color:var(--muted);border-bottom:1px solid var(--line)}
+  tbody td{padding:12px 14px;border-bottom:1px solid #f3f6fa;vertical-align:top;font-size:14px}
+  tbody tr:hover{background:#f9fbfe}
+  tr.m-issued{background:var(--redbg)} tr.m-missing{background:var(--amberbg)} tr.m-amicos{background:var(--indigobg)}
+  .desc{font-weight:700}
+  .meta{font-size:12px;color:var(--muted)}
+  .loc{font-weight:800;color:var(--sky2);white-space:nowrap}
+  .pill{display:inline-block;padding:3px 11px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:.3px}
+  .pill.av{background:var(--greenbg);color:var(--green)}
+  .pill.iss{background:var(--redbg);color:var(--red)}
+  .pill.mis{background:var(--amberbg);color:var(--amber)}
+  .pill.ami{background:var(--indigobg);color:var(--indigo)}
+  .markinfo{font-size:11px;margin-top:4px;line-height:1.4;color:var(--ink)}
+  .stockchip{display:inline-block;font-size:10px;background:#eaf0f8;color:#3a567d;padding:2px 8px;
+    border-radius:6px;font-weight:700;letter-spacing:.2px}
+  .person{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+  .person .av{width:24px;height:24px;border-radius:50%;background:var(--navy2);color:#fff;display:flex;
+    align-items:center;justify-content:center;font-size:11px;font-weight:800}
+  .empty{padding:46px;text-align:center;color:var(--muted)}
+  .chk{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--ink);
+    background:#fff;border:1px solid var(--line);padding:11px 13px;border-radius:11px;cursor:pointer;user-select:none}
+  .chk input{width:16px;height:16px;accent-color:var(--sky);cursor:pointer}
+  tr.grouphead td{background:linear-gradient(90deg,#e9f2fd,#f3f8ff);border-top:2px solid #cfe0f4;padding:11px 14px}
+  tr.grouphead .gcount{display:inline-block;margin-left:10px;background:var(--sky);color:#fff;
+    font-size:11px;font-weight:800;padding:3px 11px;border-radius:20px;letter-spacing:.3px}
+  tr.ginst td:first-child{padding-left:26px}
+  tr.ginst td{border-bottom:1px solid #eef3f9}
+  mark{background:#fff3bf;color:inherit;padding:0 2px;border-radius:3px}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(11,31,58,.55);display:none;align-items:center;
+    justify-content:center;z-index:100;padding:16px}
+  .modal-bg.show{display:flex}
+  .modal{background:#fff;border-radius:18px;padding:0;max-width:470px;width:100%;overflow:hidden;
+    box-shadow:0 20px 60px rgba(11,31,58,.4)}
+  .modal .mhead{color:#fff;padding:18px 22px}
+  .modal .mhead h3{margin:0;font-size:18px}
+  .modal .mhead .mdesc{color:rgba(255,255,255,.85);font-size:13px;margin-top:4px}
+  .modal .mbody{padding:18px 22px 22px}
+  .modal label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.4px}
+  .modal input,.modal textarea,.modal select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit;background:#fff}
+  .modal .dateline{background:#f1f7ff;border:1px solid #d6e6fb;border-radius:9px;padding:9px 12px;
+    font-size:13px;color:#1b4b8a;margin-top:12px;font-weight:600}
+  .modal .row{display:flex;gap:10px;margin-top:20px}
+  .modal .row .btn{flex:1;padding:12px}
+
+  .logwrap{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow)}
+  .logitem{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid #f3f6fa;font-size:13px;align-items:center}
+  .logitem:last-child{border-bottom:none}
+  .logbadge{font-weight:800;font-size:10.5px;padding:4px 9px;border-radius:8px;flex-shrink:0;width:74px;text-align:center}
+  .lb-iss{background:var(--redbg);color:var(--red)} .lb-mis{background:var(--amberbg);color:var(--amber)}
+  .lb-ami{background:var(--indigobg);color:var(--indigo)} .lb-res{background:var(--greenbg);color:var(--green)}
+  .logitem .lt{color:var(--muted);font-size:11.5px;margin-left:auto;white-space:nowrap;text-align:right}
+  footer{color:var(--muted);font-size:12px;padding:18px 0 0;text-align:center}
+  @media(max-width:780px){
+    .app{flex-direction:column}
+    .sidebar{width:100%;height:auto;position:static;flex-direction:column}
+    .nav{flex-direction:row;flex-wrap:wrap}
+    .navitem{width:auto}
+    .content,.topbar{padding-left:16px;padding-right:16px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="46" height="30" viewBox="0 0 236 128" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 78 C60 70 150 66 210 66 C224 66 230 70 224 76 C214 84 150 88 60 88 L30 88 C20 88 14 84 18 78 Z" fill="#e8f1fd" stroke="#9fc0ec"/>
+        <g fill="#1b4b8a"><circle cx="86" cy="75" r="3"/><circle cx="106" cy="75" r="3"/><circle cx="126" cy="74" r="3"/><circle cx="146" cy="73" r="3"/><circle cx="166" cy="73" r="3"/></g>
+        <path d="M210 66 C222 66 230 70 224 76 L206 76 C206 72 207 68 210 66 Z" fill="#2e86de"/>
+        <path d="M96 64 L150 30 L162 30 L132 64 Z" fill="#2e86de"/>
+        <path d="M24 78 L10 40 L22 40 L46 72 Z" fill="#2e86de"/>
+        <ellipse cx="120" cy="46" rx="8" ry="5" fill="#0b1f3a"/>
+      </svg>
+      <div><div class="bt">Fokker 50<br>Parts Store</div><div class="bs">LOCATOR &amp; ISSUE TRACKER</div></div>
+    </div>
+    <nav class="nav">
+      <button class="navitem active" data-tab="find">&#128269; Find &amp; Update</button>
+      <button class="navitem" data-tab="dash">&#128202; Dashboard</button>
+      <button class="navitem" data-tab="taken">&#128230; Off the shelf <span class="cnt" id="takenTabCount">0</span></button>
+      <button class="navitem" data-tab="log">&#128336; History</button>
+      <button class="navitem" data-tab="data">&#128190; Backup / Export</button>
+    </nav>
+    <div class="operator">
+      <div class="lbl">Operator on this session</div>
+      <div class="who-row">
+        <div class="avatar" id="avatar">?</div>
+        <input id="whoami" type="text" placeholder="type your name" autocomplete="off">
+      </div>
+      <div class="note">Everything you mark (issued, missing, AMICOS) is logged under this name &amp; date.</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">Find &amp; Update Parts</h1>
+      <div class="sub">Search across all 15 stocks, see live status, and mark a part Issued, Missing, or Moved to AMICOS in one tap.</div>
+    </div>
+    <div class="content">
+      <div id="warn" class="warnbanner"></div>
+
+      <div class="view active" id="view-find">
+        <div class="stats">
+          <div class="stat total"><span class="ic">&#128203;</span><div class="n" id="sTotal">0</div><div class="l">Total parts</div></div>
+          <div class="stat avail"><span class="ic">&#9989;</span><div class="n" id="sAvail">0</div><div class="l">On the shelf</div></div>
+          <div class="stat iss"><span class="ic">&#128228;</span><div class="n" id="sIssued">0</div><div class="l">Issued out</div></div>
+          <div class="stat mis"><span class="ic">&#10067;</span><div class="n" id="sMissing">0</div><div class="l">Missing</div></div>
+          <div class="stat ami"><span class="ic">&#128260;</span><div class="n" id="sAmicos">0</div><div class="l">In AMICOS</div></div>
+        </div>
+        <div class="controls">
+          <input id="search" type="text" placeholder="Search description, part no, serial no, or location across ALL stocks..." autocomplete="off">
+          <select id="fStock"><option value="">All stock areas</option></select>
+          <select id="fStatus">
+            <option value="">All status</option>
+            <option value="shelf">On shelf</option>
+            <option value="issued">Issued out</option>
+            <option value="missing">Missing</option>
+            <option value="amicos">In AMICOS</option>
+          </select>
+          <label class="chk" title="Show every stock that holds the same part number together"><input type="checkbox" id="groupPN"> &#128279; Group same part no.</label>
+          <button class="btn ghost sm" id="clearBtn">Clear</button>
+        </div>
+        <div class="hint" id="resultHint"></div>
+        <table>
+          <thead><tr>
+            <th style="width:28%">Part</th><th>Part No / Serial</th><th>Location</th>
+            <th>Status</th><th style="width:210px">Actions</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+
+      <div class="view" id="view-dash">
+        <div class="stats">
+          <div class="stat total"><span class="ic">&#128203;</span><div class="n" id="dTotal">0</div><div class="l">Total parts</div></div>
+          <div class="stat iss"><span class="ic">&#128228;</span><div class="n" id="dIssued">0</div><div class="l">Issued out</div></div>
+          <div class="stat mis"><span class="ic">&#10067;</span><div class="n" id="dMissing">0</div><div class="l">Missing</div></div>
+          <div class="stat ami"><span class="ic">&#128260;</span><div class="n" id="dAmicos">0</div><div class="l">In AMICOS</div></div>
+          <div class="stat"><span class="ic">&#128101;</span><div class="n" id="dPeople">0</div><div class="l">People active</div></div>
+        </div>
+        <div class="dashgrid">
+          <div class="card">
+            <h2>Parts by stock area</h2>
+            <div class="csub">Share of total inventory held in each location</div>
+            <div class="donutwrap">
+              <svg id="donut" width="320" height="320" viewBox="0 0 320 320"></svg>
+              <div class="donut-center"><div class="dc-n" id="donutTotal">0</div><div class="dc-l">parts</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Breakdown &amp; percentages</h2>
+            <div class="csub">Largest stock at the top</div>
+            <div class="legend" id="legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="view-taken">
+        <div class="hint">Parts that are <b>no longer on the shelf</b> &mdash; issued, missing, or moved to AMICOS. Tap <b>Back on shelf</b> once a part is returned/found.</div>
+        <table>
+          <thead><tr><th>Part</th><th>Part No / Serial</th><th>Location</th><th>Status</th><th>By &amp; date</th><th></th></tr></thead>
+          <tbody id="takenRows"></tbody>
+        </table>
+      </div>
+
+      <div class="view" id="view-log">
+        <div class="toolbar">
+          <select id="logPerson"><option value="">All people</option></select>
+          <select id="logAction"><option value="">All actions</option><option value="ISSUED">Issued</option><option value="MISSING">Missing</option><option value="AMICOS">AMICOS</option><option value="RESET">Back on shelf</option></select>
+          <button class="btn ghost sm" id="exportLog">&#11015; Export history (CSV)</button>
+        </div>
+        <div class="logwrap" id="logList"></div>
+      </div>
+
+      <div class="view" id="view-data">
+        <div class="card" style="margin-bottom:16px">
+          <h2>Keep your data safe</h2>
+          <div class="csub">Activity is saved in this PC's browser. Export a backup regularly and keep it on OneDrive.</div>
+          <div class="toolbar" style="margin-bottom:0">
+            <button class="btn" id="expInv">&#11015; Export full inventory + status (Excel CSV)</button>
+            <button class="btn ghost" id="expBackup">&#11015; Save backup file (.json)</button>
+            <button class="btn ghost" id="impBackup">&#11014; Restore from backup (.json)</button>
+            <input type="file" id="impFile" accept=".json" style="display:none">
+          </div>
+        </div>
+        <div class="hint">The inventory CSV opens in Excel with <b>STATUS / BY / DATE / NOTE</b> columns filled in &mdash; use it to update your master file.</div>
+      </div>
+
+      <footer>Single self-contained file &middot; works offline &middot; keep it on the shared PC &#9992;</footer>
+    </div>
+  </main>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="mhead" id="mHead">
+      <h3 id="mTitle">Update part</h3>
+      <div class="mdesc" id="mDesc"></div>
+    </div>
+    <div class="mbody">
+      <label>Action</label>
+      <select id="mAction">
+        <option value="issued">&#128228; Issue out (taken by a person)</option>
+        <option value="missing">&#10067; Mark as Missing (not at location)</option>
+        <option value="amicos">&#128260; Moved to AMICOS system</option>
+      </select>
+      <label id="mWhoLbl">Your name *</label>
+      <input id="mWho" type="text" placeholder="who is doing this">
+      <label>Quantity (optional)</label>
+      <input id="mQty" type="text" placeholder="e.g. 1">
+      <label>Note (optional)</label>
+      <textarea id="mNote" rows="2" placeholder="e.g. fitted to LJY / shelf empty / AMICOS ref no..."></textarea>
+      <div class="dateline" id="mDate">Date: &mdash;</div>
+      <div class="row">
+        <button class="btn ghost" id="mCancel">Cancel</button>
+        <button class="btn issue" id="mConfirm">&#10003; Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const PARTS = __PARTS_DATA__;
+const KEY='fokker_inv_state_v2', NAMEKEY='fokker_inv_name';
+let state=load(), pendingId=null;
+
+const STATES={
+  issued:{label:'Issued out',badge:'ISSUED',pill:'iss',lb:'lb-iss',verb:'Issue out',icon:'📤',head:'linear-gradient(120deg,#9f1239,#e11d48)'},
+  missing:{label:'Missing',badge:'MISSING',pill:'mis',lb:'lb-mis',verb:'Mark Missing',icon:'❓',head:'linear-gradient(120deg,#92400e,#d97706)'},
+  amicos:{label:'In AMICOS',badge:'AMICOS',pill:'ami',lb:'lb-ami',verb:'Move to AMICOS',icon:'🔄',head:'linear-gradient(120deg,#3b2f8c,#6d5ae6)'}
+};
+
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.marks)return s;}catch(e){}
+  // migrate old v1 format if present
+  try{const o=JSON.parse(localStorage.getItem('fokker_inv_state_v1'));
+    if(o&&o.taken){const marks={};Object.keys(o.taken).forEach(id=>{const t=o.taken[id];marks[id]={state:'issued',by:t.by,ts:t.ts,qty:t.qty,note:t.note};});
+      return{marks,log:(o.log||[]).map(e=>({...e,action:e.action==='TAKE'?'ISSUED':(e.action==='RETURN'?'RESET':e.action)}))};}}catch(e){}
+  return{marks:{},log:[]};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){warn('Could not save - storage may be full or blocked. Export a backup now.');}}
+function warn(m){const w=document.getElementById('warn');w.textContent='⚠️ '+m;w.classList.add('show');}
+function fmt(ts){const d=new Date(ts);return d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function fmtDate(ts){return new Date(ts).toLocaleDateString(undefined,{weekday:'short',year:'numeric',month:'short',day:'numeric'});}
+function fmtTime(ts){return new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function esc(s){return(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function initials(n){n=(n||'').trim();if(!n)return'?';const p=n.split(/\s+/);return((p[0][0]||'')+(p[1]?p[1][0]:'')).toUpperCase();}
+function mark(id){return state.marks[id];}
+
+const stocks=[...new Set(PARTS.map(p=>p.stock))].sort();
+const fStock=document.getElementById('fStock');
+stocks.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;fStock.appendChild(o);});
+
+const whoami=document.getElementById('whoami');
+function setAvatar(){document.getElementById('avatar').textContent=initials(whoami.value);}
+whoami.value=localStorage.getItem(NAMEKEY)||'';setAvatar();
+whoami.addEventListener('input',()=>{localStorage.setItem(NAMEKEY,whoami.value.trim());setAvatar();});
+
+function counts(){const c={issued:0,missing:0,amicos:0};Object.values(state.marks).forEach(m=>{if(c[m.state]!=null)c[m.state]++;});c.off=c.issued+c.missing+c.amicos;c.shelf=PARTS.length-c.off;return c;}
+function refreshStats(){
+  const c=counts();
+  document.getElementById('sTotal').textContent=PARTS.length.toLocaleString();
+  document.getElementById('sAvail').textContent=c.shelf.toLocaleString();
+  document.getElementById('sIssued').textContent=c.issued.toLocaleString();
+  document.getElementById('sMissing').textContent=c.missing.toLocaleString();
+  document.getElementById('sAmicos').textContent=c.amicos.toLocaleString();
+  document.getElementById('takenTabCount').textContent=c.off;
+}
+
+const PALETTE=['#2e86de','#e11d48','#16a34a','#d97706','#6d5ae6','#0891b2','#db2777','#65a30d',
+  '#f59e0b','#4f46e5','#0d9488','#dc2626','#9333ea','#2563eb','#84cc16','#ea580c'];
+function buildDashboard(){
+  const cc={};PARTS.forEach(p=>cc[p.stock]=(cc[p.stock]||0)+1);
+  const total=PARTS.length;
+  const rows=Object.entries(cc).map(([k,v])=>({name:k,n:v,pct:v/total*100})).sort((a,b)=>b.n-a.n);
+  rows.forEach((rw,i)=>rw.color=PALETTE[i%PALETTE.length]);
+  const svg=document.getElementById('donut');const cx=160,cy=160,rad=108,sw=40,C=2*Math.PI*rad;
+  let segs='',off=0;
+  rows.forEach(rw=>{const len=rw.pct/100*C;
+    segs+='<circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="none" stroke="'+rw.color+'" stroke-width="'+sw+'" '+
+      'stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" '+
+      'transform="rotate(-90 '+cx+' '+cy+')"><title>'+rw.name+': '+rw.n+' ('+rw.pct.toFixed(1)+'%)</title></circle>';
+    off+=len;});
+  svg.innerHTML='<circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="none" stroke="#eef2f7" stroke-width="'+sw+'"/>'+segs;
+  document.getElementById('donutTotal').textContent=total.toLocaleString();
+  document.getElementById('legend').innerHTML=rows.map(rw=>'<div class="legrow">'+
+    '<span class="swatch" style="background:'+rw.color+'"></span>'+
+    '<span class="name" title="'+esc(rw.name)+'">'+esc(rw.name)+'</span>'+
+    '<span class="bar"><i style="width:'+Math.max(3,rw.pct).toFixed(1)+'%;background:'+rw.color+'"></i></span>'+
+    '<span class="cn">'+rw.n.toLocaleString()+'</span>'+
+    '<span class="pct">'+rw.pct.toFixed(1)+'%</span></div>').join('');
+  const c=counts();
+  document.getElementById('dTotal').textContent=total.toLocaleString();
+  document.getElementById('dIssued').textContent=c.issued.toLocaleString();
+  document.getElementById('dMissing').textContent=c.missing.toLocaleString();
+  document.getElementById('dAmicos').textContent=c.amicos.toLocaleString();
+  document.getElementById('dPeople').textContent=new Set(state.log.map(e=>e.by)).size;
+}
+
+const LIMIT=400;
+function currentFilter(){
+  const q=document.getElementById('search').value.trim().toLowerCase();
+  const st=document.getElementById('fStock').value, stat=document.getElementById('fStatus').value;
+  let res=PARTS;
+  if(st)res=res.filter(p=>p.stock===st);
+  if(q){const t=q.split(/\s+/);res=res.filter(p=>{const h=(p.desc+' '+p.pn+' '+p.sn+' '+p.loc).toLowerCase();return t.every(x=>h.includes(x));});}
+  if(stat==='shelf')res=res.filter(p=>!mark(p.id));
+  else if(stat)res=res.filter(p=>mark(p.id)&&mark(p.id).state===stat);
+  return res;
+}
+function norm(s){return(s||'').trim().toUpperCase();}
+function escRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+function searchTerms(){return document.getElementById('search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);}
+function hl(text){let s=esc(text);searchTerms().forEach(t=>{const re=new RegExp('('+escRe(t)+')','ig');s=s.replace(re,'<mark>$1</mark>');});return s;}
+function statusCell(p){const m=mark(p.id);if(!m)return'<span class="pill av">ON SHELF</span>';const S=STATES[m.state];
+  return '<span class="pill '+S.pill+'">'+S.badge+'</span><div class="markinfo">👤 '+esc(m.by)+' · 📅 '+fmtDate(m.ts)+(m.note?'<br>📝 '+esc(m.note):'')+'</div>';}
+function actionCell(p){const m=mark(p.id);
+  if(m)return '<div class="actions"><button class="btn reset sm" onclick="doReset('+p.id+')">↩ Back on shelf</button></div>';
+  return '<div class="actions">'+
+    '<button class="btn issue sm" onclick="askAction('+p.id+',\'issued\')">Issue</button>'+
+    '<button class="btn miss sm" onclick="askAction('+p.id+',\'missing\')">Missing</button>'+
+    '<button class="btn amicos sm" onclick="askAction('+p.id+',\'amicos\')">AMICOS</button></div>';}
+
+function rowClass(p){const m=mark(p.id);return m?('m-'+m.state):'';}
+
+function renderRows(){
+  const res=currentFilter(),tb=document.getElementById('rows'),hint=document.getElementById('resultHint');
+  const grouped=document.getElementById('groupPN').checked;
+  if(!res.length){tb.innerHTML='<tr><td colspan="5" class="empty">No parts match. Check spelling or clear filters.</td></tr>';hint.textContent='0 results.';return;}
+  const stockSet=new Set(res.map(p=>p.stock));
+  const across=' across '+stockSet.size+' stock area'+(stockSet.size>1?'s':'');
+  if(grouped){
+    const map=new Map();
+    res.forEach(p=>{const key=p.pn?('PN:'+norm(p.pn)):('DS:'+norm(p.desc));if(!map.has(key))map.set(key,[]);map.get(key).push(p);});
+    const groups=[...map.values()].sort((a,b)=>b.length-a.length);
+    hint.textContent=res.length.toLocaleString()+' unit'+(res.length>1?'s':'')+' in '+groups.length.toLocaleString()+' part group'+(groups.length>1?'s':'')+across+(groups.length>LIMIT?' - showing first '+LIMIT:'')+'.';
+    let html='';
+    groups.slice(0,LIMIT).forEach(items=>{const f=items[0],sIn=new Set(items.map(x=>x.stock));
+      html+='<tr class="grouphead"><td colspan="5"><span class="desc">'+(hl(f.desc)||'—')+'</span> <span class="meta">· PN '+(hl(f.pn)||'—')+'</span><span class="gcount">'+items.length+' unit'+(items.length>1?'s':'')+' · '+sIn.size+' stock'+(sIn.size>1?'s':'')+'</span></td></tr>';
+      items.forEach(p=>{
+        html+='<tr class="ginst '+rowClass(p)+'">'+
+          '<td><div class="meta">SN: '+(hl(p.sn)||'—')+(p.qty?' · Qty: '+esc(p.qty):'')+'</div></td>'+
+          '<td><span class="stockchip">'+hl(p.stock)+'</span></td>'+
+          '<td><span class="loc">'+(hl(p.loc)||'—')+'</span></td>'+
+          '<td>'+statusCell(p)+'</td><td>'+actionCell(p)+'</td></tr>';});
+    });
+    tb.innerHTML=html;return;
+  }
+  hint.textContent=(res.length>LIMIT?('Showing first '+LIMIT+' of '+res.length.toLocaleString()):(res.length.toLocaleString()+' result'+(res.length>1?'s':'')))+across+'.';
+  tb.innerHTML=res.slice(0,LIMIT).map(p=>
+    '<tr class="'+rowClass(p)+'">'+
+      '<td><div class="desc">'+(hl(p.desc)||'—')+'</div>'+
+        '<div class="meta"><span class="stockchip">'+hl(p.stock)+'</span> '+(p.qty?('Qty: '+esc(p.qty)):'')+'</div>'+
+        (p.notes?'<div class="meta">'+esc(p.notes)+'</div>':'')+'</td>'+
+      '<td><div>'+(hl(p.pn)||'—')+'</div><div class="meta">SN: '+(hl(p.sn)||'—')+'</div></td>'+
+      '<td><span class="loc">'+(hl(p.loc)||'—')+'</span></td>'+
+      '<td>'+statusCell(p)+'</td><td>'+actionCell(p)+'</td></tr>').join('');
+}
+
+function renderTaken(){
+  const ids=Object.keys(state.marks).map(Number),tb=document.getElementById('takenRows');
+  if(!ids.length){tb.innerHTML='<tr><td colspan="6" class="empty">Everything is on the shelf right now. 🎉</td></tr>';return;}
+  const items=ids.map(id=>({p:PARTS.find(x=>x.id===id),m:state.marks[id]})).filter(x=>x.p).sort((a,b)=>b.m.ts-a.m.ts);
+  tb.innerHTML=items.map(o=>{const p=o.p,m=o.m,S=STATES[m.state];return '<tr class="m-'+m.state+'">'+
+    '<td><div class="desc">'+(esc(p.desc)||'—')+'</div><div class="meta"><span class="stockchip">'+esc(p.stock)+'</span> '+(m.qty?('Qty: '+esc(m.qty)):'')+'</div>'+(m.note?'<div class="meta">📝 '+esc(m.note)+'</div>':'')+'</td>'+
+    '<td><div>'+(esc(p.pn)||'—')+'</div><div class="meta">SN: '+(esc(p.sn)||'—')+'</div></td>'+
+    '<td><span class="loc">'+(esc(p.loc)||'—')+'</span></td>'+
+    '<td><span class="pill '+S.pill+'">'+S.badge+'</span></td>'+
+    '<td><span class="person"><span class="av">'+initials(m.by)+'</span>'+esc(m.by)+'</span><div class="meta">📅 '+fmtDate(m.ts)+' · '+fmtTime(m.ts)+'</div></td>'+
+    '<td><button class="btn reset sm" onclick="doReset('+p.id+')">↩ Back on shelf</button></td></tr>';}).join('');
+}
+
+function renderLog(){
+  const sel=document.getElementById('logPerson'),cur=sel.value;
+  const people=[...new Set(state.log.map(e=>e.by))].sort();
+  sel.innerHTML='<option value="">All people</option>'+people.map(p=>'<option '+(p===cur?'selected':'')+'>'+esc(p)+'</option>').join('');
+  const fp=sel.value,fa=document.getElementById('logAction').value;
+  let entries=[...state.log];
+  if(fp)entries=entries.filter(e=>e.by===fp);
+  if(fa)entries=entries.filter(e=>e.action===fa);
+  const el=document.getElementById('logList');
+  if(!entries.length){el.innerHTML='<div class="empty">No activity yet.</div>';return;}
+  const LB={ISSUED:'lb-iss',MISSING:'lb-mis',AMICOS:'lb-ami',RESET:'lb-res'};
+  const TXT={ISSUED:'ISSUED',MISSING:'MISSING',AMICOS:'AMICOS',RESET:'ON SHELF'};
+  el.innerHTML=entries.reverse().map(e=>'<div class="logitem">'+
+    '<span class="logbadge '+(LB[e.action]||'lb-res')+'">'+(TXT[e.action]||e.action)+'</span>'+
+    '<span class="person"><span class="av">'+initials(e.by)+'</span>'+esc(e.by)+'</span>'+
+    '<span><b>'+(esc(e.desc)||'—')+'</b> <span class="meta">('+(esc(e.pn)||'—')+')</span> · '+esc(e.stock)+' · <span class="loc">'+(esc(e.loc)||'—')+'</span>'+
+      (e.qty?' <span class="meta">· qty '+esc(e.qty)+'</span>':'')+(e.note?' <span class="meta">· '+esc(e.note)+'</span>':'')+'</span>'+
+    '<span class="lt">📅 '+fmtDate(e.ts)+'<br>'+fmtTime(e.ts)+'</span></div>').join('');
+}
+
+function renderAll(){refreshStats();renderRows();renderTaken();renderLog();buildDashboard();}
+
+function askAction(id,type){
+  pendingId=id;const p=PARTS.find(x=>x.id===id);
+  document.getElementById('mAction').value=type;
+  applyActionStyle();
+  document.getElementById('mDesc').innerHTML=(esc(p.desc)||'—')+' · '+(esc(p.pn)||'—')+' · at '+(esc(p.loc)||'—');
+  document.getElementById('mWho').value=whoami.value.trim();
+  document.getElementById('mQty').value=p.qty||'';
+  document.getElementById('mNote').value='';
+  document.getElementById('mDate').textContent='📅 Date: '+fmtDate(Date.now());
+  document.getElementById('modal').classList.add('show');
+  document.getElementById('mWho').focus();
+}
+function applyActionStyle(){
+  const type=document.getElementById('mAction').value,S=STATES[type];
+  document.getElementById('mTitle').textContent=S.icon+' '+S.verb;
+  document.getElementById('mHead').style.background=S.head;
+  const b=document.getElementById('mConfirm');b.textContent='✓ '+S.verb;
+  b.className='btn '+(type==='issued'?'issue':(type==='missing'?'miss':'amicos'));
+  document.getElementById('mWhoLbl').textContent=(type==='missing'?'Reported by *':'Your name *');
+}
+function confirmAction(){
+  const id=pendingId;if(id==null)return;
+  const type=document.getElementById('mAction').value;
+  const who=document.getElementById('mWho').value.trim();
+  if(!who){alert('Please enter your name.');document.getElementById('mWho').focus();return;}
+  localStorage.setItem(NAMEKEY,who);whoami.value=who;setAvatar();
+  const p=PARTS.find(x=>x.id===id),qty=document.getElementById('mQty').value.trim(),
+    note=document.getElementById('mNote').value.trim(),ts=Date.now();
+  state.marks[id]={state:type,by:who,ts,qty,note};
+  state.log.push({id,action:STATES[type].badge,by:who,ts,qty,note,desc:p.desc,pn:p.pn,sn:p.sn,loc:p.loc,stock:p.stock});
+  save();closeModal();renderAll();
+}
+function doReset(id){
+  const p=PARTS.find(x=>x.id===id);
+  if(!confirm('Put "'+(p.desc||p.pn)+'" back on the shelf (available again)?'))return;
+  const who=whoami.value.trim()||(state.marks[id]?state.marks[id].by:'unknown'),ts=Date.now();
+  delete state.marks[id];
+  state.log.push({id,action:'RESET',by:who,ts,qty:'',note:'',desc:p.desc,pn:p.pn,sn:p.sn,loc:p.loc,stock:p.stock});
+  save();renderAll();
+}
+function closeModal(){document.getElementById('modal').classList.remove('show');pendingId=null;}
+
+function cell(v){v=(v==null?'':String(v));return '"'+v.replace(/"/g,'""')+'"';}
+function download(name,content,type){const b=new Blob([content],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+function today(){return new Date().toISOString().slice(0,10);}
+function exportInventory(){
+  const head=['Stock','Description','Part No','Serial No','Location','Qty','Notes','STATUS','BY','DATE','MARK NOTE'];
+  const lines=[head.map(cell).join(',')];
+  PARTS.forEach(p=>{const m=state.marks[p.id];
+    lines.push([p.stock,p.desc,p.pn,p.sn,p.loc,p.qty,p.notes,m?STATES[m.state].badge:'ON SHELF',m?m.by:'',m?fmt(m.ts):'',m?m.note:''].map(cell).join(','));});
+  download('Fokker50_inventory_status_'+today()+'.csv','﻿'+lines.join('\r\n'),'text/csv');
+}
+function exportLog(){
+  const head=['Date/Time','Status','By','Part','Part No','Serial No','Location','Stock','Qty','Note'];
+  const lines=[head.map(cell).join(',')];
+  state.log.forEach(e=>lines.push([fmt(e.ts),e.action,e.by,e.desc,e.pn,e.sn,e.loc,e.stock,e.qty,e.note].map(cell).join(',')));
+  download('Fokker50_history_'+today()+'.csv','﻿'+lines.join('\r\n'),'text/csv');
+}
+function exportBackup(){download('Fokker50_backup_'+today()+'.json',JSON.stringify(state),'application/json');}
+function importBackup(f){const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!s.marks)throw 0;
+  if(confirm('Restore backup? This replaces current status on this PC.')){state=s;save();renderAll();alert('Restored.');}}catch(e){alert('Not a valid backup file.');}};r.readAsText(f);}
+
+const TITLES={find:'Find & Update Parts',dash:'Dashboard',taken:'Off the Shelf',log:'Activity History',data:'Backup & Export'};
+document.getElementById('search').addEventListener('input',renderRows);
+document.getElementById('fStock').addEventListener('change',renderRows);
+document.getElementById('fStatus').addEventListener('change',renderRows);
+document.getElementById('groupPN').addEventListener('change',renderRows);
+document.getElementById('clearBtn').addEventListener('click',()=>{document.getElementById('search').value='';document.getElementById('fStock').value='';document.getElementById('fStatus').value='';document.getElementById('groupPN').checked=false;renderRows();});
+document.getElementById('mAction').addEventListener('change',applyActionStyle);
+document.getElementById('mConfirm').addEventListener('click',confirmAction);
+document.getElementById('mCancel').addEventListener('click',closeModal);
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+document.getElementById('logPerson').addEventListener('change',renderLog);
+document.getElementById('logAction').addEventListener('change',renderLog);
+document.getElementById('exportLog').addEventListener('click',exportLog);
+document.getElementById('expInv').addEventListener('click',exportInventory);
+document.getElementById('expBackup').addEventListener('click',exportBackup);
+document.getElementById('impBackup').addEventListener('click',()=>document.getElementById('impFile').click());
+document.getElementById('impFile').addEventListener('change',e=>{if(e.target.files[0])importBackup(e.target.files[0]);});
+document.querySelectorAll('.navitem').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.navitem').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');document.getElementById('view-'+t.dataset.tab).classList.add('active');
+  document.getElementById('pageTitle').textContent=TITLES[t.dataset.tab]||'';}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if(e.key==='Enter'&&document.getElementById('modal').classList.contains('show'))confirmAction();});
+
+renderAll();
+</script>
+</body>
+</html>

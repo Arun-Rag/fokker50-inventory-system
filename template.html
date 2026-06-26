@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fokker 50 Parts Store — Locator &amp; Issue Tracker</title>
+<style>
+  :root{
+    --navy:#0b1f3a; --navy2:#13315c; --sky:#2e86de; --sky2:#1b6fd1;
+    --ink:#1f2a44; --muted:#6b7a90; --line:#e6ebf2; --bg:#eef2f7;
+    --green:#16a34a; --greenbg:#dcfce7; --red:#e11d48; --redbg:#ffe4e6;
+    --amber:#d97706; --amberbg:#fef3c7; --card:#ffffff;
+    --shadow:0 1px 3px rgba(16,32,64,.06),0 8px 24px rgba(16,32,64,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+  a{color:var(--sky)}
+  .hero{position:relative;background:linear-gradient(120deg,#0b1f3a 0%,#13315c 55%,#1b4b8a 100%);
+    color:#fff;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-60px;top:-40px;width:420px;height:420px;
+    background:radial-gradient(circle,rgba(46,134,222,.35),transparent 70%);}
+  .hero-inner{max-width:1200px;margin:0 auto;padding:22px 24px;display:flex;align-items:center;
+    gap:22px;flex-wrap:wrap;position:relative;z-index:2}
+  .hero .plane{flex-shrink:0}
+  .hero h1{margin:0;font-size:24px;font-weight:800;letter-spacing:.3px}
+  .hero .tag{color:#bcd4f5;font-size:13px;margin-top:4px;max-width:520px}
+  .idbox{margin-left:auto;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);
+    border-radius:14px;padding:12px 16px;backdrop-filter:blur(4px);min-width:230px}
+  .idbox .lbl{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#9fc0ec}
+  .idbox .who-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .idbox .avatar{width:34px;height:34px;border-radius:50%;background:var(--sky);display:flex;
+    align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0}
+  .idbox input{flex:1;background:rgba(255,255,255,.95);border:none;border-radius:8px;padding:8px 10px;
+    font-size:14px;color:var(--ink);font-weight:600;width:100%}
+  .idbox .note{font-size:11px;color:#9fc0ec;margin-top:6px}
+  .wrap{max-width:1200px;margin:0 auto;padding:18px 24px 40px}
+  .warnbanner{background:var(--amberbg);border:1px solid #fcd34d;color:#92400e;padding:10px 14px;
+    border-radius:10px;font-size:13px;margin-bottom:14px;display:none}
+  .warnbanner.show{display:block}
+  .tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+  .tab{padding:11px 18px;border-radius:11px;background:#fff;cursor:pointer;font-weight:700;
+    font-size:14px;color:var(--muted);border:1px solid var(--line);box-shadow:var(--shadow);
+    display:flex;align-items:center;gap:7px;transition:.15s}
+  .tab:hover{color:var(--ink)}
+  .tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .tab .cnt{background:rgba(255,255,255,.25);padding:0 8px;border-radius:20px;font-size:12px}
+  .tab:not(.active) .cnt{background:var(--bg);color:var(--muted)}
+  .view{display:none;animation:fade .2s}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+    box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .stat .n{font-size:28px;font-weight:800}
+  .stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
+  .stat .ic{position:absolute;right:12px;top:12px;font-size:20px;opacity:.25}
+  .stat.taken .n{color:var(--red)} .stat.avail .n{color:var(--green)} .stat.total .n{color:var(--sky)}
+  .dashgrid{display:grid;grid-template-columns:340px 1fr;gap:18px}
+  @media(max-width:820px){.dashgrid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+  .card h2{margin:0 0 4px;font-size:16px}
+  .card .csub{color:var(--muted);font-size:12px;margin-bottom:14px}
+  .donutwrap{display:flex;justify-content:center;align-items:center;position:relative}
+  .donut-center{position:absolute;text-align:center}
+  .donut-center .dc-n{font-size:26px;font-weight:800}
+  .donut-center .dc-l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .legend{margin-top:8px}
+  .legrow{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid #f2f5f9;font-size:13px}
+  .legrow:last-child{border-bottom:none}
+  .swatch{width:13px;height:13px;border-radius:4px;flex-shrink:0}
+  .legrow .name{font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .legrow .pct{font-weight:800;width:54px;text-align:right}
+  .legrow .bar{width:90px;height:7px;background:#eef2f7;border-radius:6px;overflow:hidden;flex-shrink:0}
+  .legrow .bar i{display:block;height:100%;border-radius:6px}
+  .legrow .cn{color:var(--muted);width:46px;text-align:right;font-size:12px}
+  .controls{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;
+    margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;box-shadow:var(--shadow)}
+  .controls input[type=text]{flex:1;min-width:240px;padding:12px 16px;border:1px solid var(--line);
+    border-radius:10px;font-size:15px}
+  .controls input[type=text]:focus,.modal input:focus,.modal textarea:focus{outline:none;
+    border-color:var(--sky);box-shadow:0 0 0 3px rgba(46,134,222,.15)}
+  .controls select{padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:#fff}
+  .btn{padding:10px 16px;border:none;border-radius:10px;background:var(--sky);color:#fff;font-size:14px;
+    font-weight:700;cursor:pointer;transition:.15s}
+  .btn:hover{background:var(--sky2)}
+  .btn.ghost{background:#fff;color:var(--sky);border:1px solid var(--line)}
+  .btn.ghost:hover{background:#f6f9fd}
+  .btn.sm{padding:7px 13px;font-size:13px}
+  .btn.take{background:var(--green)} .btn.take:hover{background:#15803d}
+  .btn.return{background:#fff;color:var(--amber);border:1px solid var(--amber)}
+  .btn.return:hover{background:var(--amberbg)}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+  .hint{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;
+    border:1px solid var(--line);box-shadow:var(--shadow)}
+  thead th{background:#f7f9fc;text-align:left;padding:12px 14px;font-size:11px;text-transform:uppercase;
+    letter-spacing:.6px;color:var(--muted);border-bottom:1px solid var(--line)}
+  tbody td{padding:12px 14px;border-bottom:1px solid #f3f6fa;vertical-align:top;font-size:14px}
+  tbody tr:hover{background:#f9fbfe}
+  tr.taken{background:var(--redbg)} tr.taken:hover{background:#fecdd3}
+  .desc{font-weight:700}
+  .meta{font-size:12px;color:var(--muted)}
+  .loc{font-weight:800;color:var(--sky2);white-space:nowrap}
+  .pill{display:inline-block;padding:3px 11px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:.3px}
+  .pill.av{background:var(--greenbg);color:var(--green)} .pill.tk{background:var(--redbg);color:var(--red)}
+  .stockchip{display:inline-block;font-size:10px;background:#eaf0f8;color:#3a567d;padding:2px 8px;
+    border-radius:6px;font-weight:700;letter-spacing:.2px}
+  .takeninfo{font-size:11px;color:var(--red);margin-top:4px;line-height:1.4}
+  .person{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+  .person .av{width:24px;height:24px;border-radius:50%;background:var(--navy2);color:#fff;display:flex;
+    align-items:center;justify-content:center;font-size:11px;font-weight:800}
+  .empty{padding:46px;text-align:center;color:var(--muted)}
+  .modal-bg{position:fixed;inset:0;background:rgba(11,31,58,.55);display:none;align-items:center;
+    justify-content:center;z-index:100;padding:16px}
+  .modal-bg.show{display:flex}
+  .modal{background:#fff;border-radius:18px;padding:0;max-width:460px;width:100%;overflow:hidden;
+    box-shadow:0 20px 60px rgba(11,31,58,.4)}
+  .modal .mhead{background:linear-gradient(120deg,#0b1f3a,#1b4b8a);color:#fff;padding:18px 22px}
+  .modal .mhead h3{margin:0;font-size:18px}
+  .modal .mhead .mdesc{color:#bcd4f5;font-size:13px;margin-top:4px}
+  .modal .mbody{padding:18px 22px 22px}
+  .modal label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.4px}
+  .modal input,.modal textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit}
+  .modal .dateline{background:#f1f7ff;border:1px solid #d6e6fb;border-radius:9px;padding:9px 12px;
+    font-size:13px;color:#1b4b8a;margin-top:12px;font-weight:600}
+  .modal .row{display:flex;gap:10px;margin-top:20px}
+  .modal .row .btn{flex:1;padding:12px}
+  .logwrap{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow)}
+  .logitem{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid #f3f6fa;font-size:13px;align-items:center}
+  .logitem:last-child{border-bottom:none}
+  .logbadge{font-weight:800;font-size:11px;padding:4px 10px;border-radius:8px;flex-shrink:0;width:62px;text-align:center}
+  .logbadge.t{background:var(--redbg);color:var(--red)} .logbadge.r{background:var(--greenbg);color:var(--green)}
+  .logitem .lt{color:var(--muted);font-size:11.5px;margin-left:auto;white-space:nowrap;text-align:right}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="plane">
+      <svg width="118" height="64" viewBox="0 0 236 128" xmlns="http://www.w3.org/2000/svg">
+        <g fill="none" stroke="#bcd4f5" stroke-width="3">
+          <path d="M18 78 C60 70 150 66 210 66 C224 66 230 70 224 76 C214 84 150 88 60 88 L30 88 C20 88 14 84 18 78 Z" fill="#e8f1fd" stroke="#9fc0ec"/>
+        </g>
+        <g fill="#1b4b8a"><circle cx="70" cy="76" r="3"/><circle cx="86" cy="75" r="3"/><circle cx="102" cy="75" r="3"/><circle cx="118" cy="74" r="3"/><circle cx="134" cy="74" r="3"/><circle cx="150" cy="73" r="3"/><circle cx="166" cy="73" r="3"/></g>
+        <path d="M210 66 C222 66 230 70 224 76 L206 76 C206 72 207 68 210 66 Z" fill="#2e86de"/>
+        <path d="M96 64 L150 30 L162 30 L132 64 Z" fill="#2e86de"/>
+        <path d="M24 78 L10 40 L22 40 L46 72 Z" fill="#2e86de"/>
+        <path d="M24 80 L8 86 L40 84 Z" fill="#1b6fd1"/>
+        <ellipse cx="120" cy="46" rx="9" ry="6" fill="#0b1f3a"/>
+        <g stroke="#9fc0ec" stroke-width="2"><line x1="120" y1="34" x2="120" y2="58"/><line x1="111" y1="46" x2="129" y2="46"/></g>
+      </svg>
+    </div>
+    <div>
+      <h1>Fokker 50 Parts Store</h1>
+      <div class="tag">Locator &amp; Issue Tracker — search a part, see if it's still on the shelf, and record who issued it &amp; when. No more wasted trips.</div>
+    </div>
+    <div class="idbox">
+      <div class="lbl">Operator on this session</div>
+      <div class="who-row">
+        <div class="avatar" id="avatar">?</div>
+        <input id="whoami" type="text" placeholder="type your name" autocomplete="off">
+      </div>
+      <div class="note">Every issue is logged under this name &amp; today's date.</div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div id="warn" class="warnbanner"></div>
+
+  <div class="tabbar">
+    <div class="tab active" data-tab="find">🔎 Find &amp; Issue</div>
+    <div class="tab" data-tab="dash">📊 Dashboard</div>
+    <div class="tab" data-tab="taken">📦 Issued out <span class="cnt" id="takenTabCount">0</span></div>
+    <div class="tab" data-tab="log">🕑 History</div>
+    <div class="tab" data-tab="data">💾 Backup / Export</div>
+  </div>
+
+  <div class="view active" id="view-find">
+    <div class="stats">
+      <div class="stat total"><span class="ic">📋</span><div class="n" id="sTotal">0</div><div class="l">Total parts</div></div>
+      <div class="stat avail"><span class="ic">✅</span><div class="n" id="sAvail">0</div><div class="l">On the shelf</div></div>
+      <div class="stat taken"><span class="ic">📤</span><div class="n" id="sTaken">0</div><div class="l">Issued out</div></div>
+      <div class="stat"><span class="ic">🏷️</span><div class="n" id="sStocks">0</div><div class="l">Stock areas</div></div>
+    </div>
+    <div class="controls">
+      <input id="search" type="text" placeholder="Search description, part no, serial no, or location…" autocomplete="off">
+      <select id="fStock"><option value="">All stock areas</option></select>
+      <select id="fStatus">
+        <option value="">All status</option>
+        <option value="avail">On shelf only</option>
+        <option value="taken">Issued only</option>
+      </select>
+      <button class="btn ghost sm" id="clearBtn">Clear</button>
+    </div>
+    <div class="hint" id="resultHint"></div>
+    <table>
+      <thead><tr>
+        <th style="width:30%">Part</th><th>Part No / Serial</th><th>Location</th>
+        <th>Status</th><th style="width:130px"></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div class="view" id="view-dash">
+    <div class="stats">
+      <div class="stat total"><span class="ic">📋</span><div class="n" id="dTotal">0</div><div class="l">Total parts</div></div>
+      <div class="stat taken"><span class="ic">📤</span><div class="n" id="dTaken">0</div><div class="l">Issued out</div></div>
+      <div class="stat"><span class="ic">🥇</span><div class="n" id="dTopPct">0%</div><div class="l" id="dTopName">Top stock</div></div>
+      <div class="stat"><span class="ic">👥</span><div class="n" id="dPeople">0</div><div class="l">People issued</div></div>
+    </div>
+    <div class="dashgrid">
+      <div class="card">
+        <h2>Parts by stock area</h2>
+        <div class="csub">Share of total inventory held in each location</div>
+        <div class="donutwrap">
+          <svg id="donut" width="280" height="280" viewBox="0 0 280 280"></svg>
+          <div class="donut-center"><div class="dc-n" id="donutTotal">0</div><div class="dc-l">parts</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Breakdown &amp; percentages</h2>
+        <div class="csub">Largest stock at the top</div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="view-taken">
+    <div class="hint">These parts have been issued and are <b>no longer at their location</b>. Tap <b>Return</b> when a part is put back on the shelf.</div>
+    <table>
+      <thead><tr><th>Part</th><th>Part No / Serial</th><th>Was at</th><th>Issued by &amp; date</th><th></th></tr></thead>
+      <tbody id="takenRows"></tbody>
+    </table>
+  </div>
+
+  <div class="view" id="view-log">
+    <div class="toolbar">
+      <select id="logPerson"><option value="">All people</option></select>
+      <select id="logAction"><option value="">All actions</option><option value="TAKE">Issued</option><option value="RETURN">Returned</option></select>
+      <button class="btn ghost sm" id="exportLog">⬇ Export history (CSV)</button>
+    </div>
+    <div class="logwrap" id="logList"></div>
+  </div>
+
+  <div class="view" id="view-data">
+    <div class="card" style="margin-bottom:16px">
+      <h2>Keep your data safe</h2>
+      <div class="csub">Activity is saved in this PC's browser. Export a backup regularly and keep it on OneDrive.</div>
+      <div class="toolbar" style="margin-bottom:0">
+        <button class="btn" id="expInv">⬇ Export full inventory + status (Excel CSV)</button>
+        <button class="btn ghost" id="expBackup">⬇ Save backup file (.json)</button>
+        <button class="btn ghost" id="impBackup">⬆ Restore from backup (.json)</button>
+        <input type="file" id="impFile" accept=".json" style="display:none">
+      </div>
+    </div>
+    <div class="hint">The inventory CSV opens in Excel with <b>STATUS / ISSUED BY / ISSUE DATE / NOTE</b> columns filled in — use it to update your master file.</div>
+  </div>
+
+  <footer>Single self-contained file · works offline · keep it on the shared PC ✈️</footer>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="mhead">
+      <h3 id="mTitle">Issue this part</h3>
+      <div class="mdesc" id="mDesc"></div>
+    </div>
+    <div class="mbody">
+      <label>Issued by *</label>
+      <input id="mWho" type="text" placeholder="who is taking it">
+      <label>Quantity (optional)</label>
+      <input id="mQty" type="text" placeholder="e.g. 1">
+      <label>Note — where it's going / why (optional)</label>
+      <textarea id="mNote" rows="2" placeholder="e.g. fitted to LJY, sent for NDT…"></textarea>
+      <div class="dateline" id="mDate">📅 Issue date: —</div>
+      <div class="row">
+        <button class="btn ghost" id="mCancel">Cancel</button>
+        <button class="btn take" id="mConfirm">✓ Confirm issue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PARTS = __PARTS_DATA__;
+const KEY='fokker_inv_state_v1', NAMEKEY='fokker_inv_name';
+let state=load(), pendingTakeId=null;
+
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.taken)return s;}catch(e){}return{taken:{},log:[]};}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){warn('Could not save — storage may be full or blocked. Export a backup now.');}}
+function warn(m){const w=document.getElementById('warn');w.textContent='⚠️ '+m;w.classList.add('show');}
+function fmt(ts){const d=new Date(ts);return d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function fmtDate(ts){return new Date(ts).toLocaleDateString(undefined,{weekday:'short',year:'numeric',month:'short',day:'numeric'});}
+function fmtTime(ts){return new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function esc(s){return(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function initials(n){n=(n||'').trim();if(!n)return'?';const p=n.split(/\s+/);return((p[0][0]||'')+(p[1]?p[1][0]:'')).toUpperCase();}
+
+const stocks=[...new Set(PARTS.map(p=>p.stock))].sort();
+const fStock=document.getElementById('fStock');
+stocks.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;fStock.appendChild(o);});
+
+const whoami=document.getElementById('whoami');
+function setAvatar(){document.getElementById('avatar').textContent=initials(whoami.value);}
+whoami.value=localStorage.getItem(NAMEKEY)||'';setAvatar();
+whoami.addEventListener('input',()=>{localStorage.setItem(NAMEKEY,whoami.value.trim());setAvatar();});
+
+function refreshStats(){
+  const tc=Object.keys(state.taken).length;
+  document.getElementById('sTotal').textContent=PARTS.length.toLocaleString();
+  document.getElementById('sTaken').textContent=tc.toLocaleString();
+  document.getElementById('sAvail').textContent=(PARTS.length-tc).toLocaleString();
+  document.getElementById('sStocks').textContent=stocks.length;
+  document.getElementById('takenTabCount').textContent=tc;
+}
+
+const PALETTE=['#2e86de','#e11d48','#16a34a','#d97706','#7c3aed','#0891b2','#db2777','#65a30d',
+  '#f59e0b','#4f46e5','#0d9488','#dc2626','#9333ea','#2563eb','#84cc16','#ea580c'];
+function buildDashboard(){
+  const counts={};PARTS.forEach(p=>counts[p.stock]=(counts[p.stock]||0)+1);
+  const total=PARTS.length;
+  const rows=Object.entries(counts).map(([k,v])=>({name:k,n:v,pct:v/total*100})).sort((a,b)=>b.n-a.n);
+  rows.forEach((rw,i)=>rw.color=PALETTE[i%PALETTE.length]);
+  const svg=document.getElementById('donut');const cx=140,cy=140,rad=92,sw=34,C=2*Math.PI*rad;
+  let segs='',off=0;
+  rows.forEach(rw=>{const len=rw.pct/100*C;
+    segs+='<circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="none" stroke="'+rw.color+'" stroke-width="'+sw+'" '+
+      'stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" '+
+      'transform="rotate(-90 '+cx+' '+cy+')"><title>'+rw.name+': '+rw.n+' ('+rw.pct.toFixed(1)+'%)</title></circle>';
+    off+=len;});
+  svg.innerHTML='<circle cx="'+cx+'" cy="'+cy+'" r="'+rad+'" fill="none" stroke="#eef2f7" stroke-width="'+sw+'"/>'+segs;
+  document.getElementById('donutTotal').textContent=total.toLocaleString();
+  document.getElementById('legend').innerHTML=rows.map(rw=>'<div class="legrow">'+
+    '<span class="swatch" style="background:'+rw.color+'"></span>'+
+    '<span class="name" title="'+esc(rw.name)+'">'+esc(rw.name)+'</span>'+
+    '<span class="bar"><i style="width:'+Math.max(3,rw.pct).toFixed(1)+'%;background:'+rw.color+'"></i></span>'+
+    '<span class="cn">'+rw.n.toLocaleString()+'</span>'+
+    '<span class="pct">'+rw.pct.toFixed(1)+'%</span></div>').join('');
+  document.getElementById('dTotal').textContent=total.toLocaleString();
+  document.getElementById('dTaken').textContent=Object.keys(state.taken).length.toLocaleString();
+  document.getElementById('dTopPct').textContent=rows[0].pct.toFixed(1)+'%';
+  document.getElementById('dTopName').textContent=rows[0].name;
+  const people=new Set(state.log.filter(e=>e.action==='TAKE').map(e=>e.by));
+  document.getElementById('dPeople').textContent=people.size;
+}
+
+const LIMIT=400;
+function currentFilter(){
+  const q=document.getElementById('search').value.trim().toLowerCase();
+  const st=document.getElementById('fStock').value, stat=document.getElementById('fStatus').value;
+  let res=PARTS;
+  if(st)res=res.filter(p=>p.stock===st);
+  if(q){const t=q.split(/\s+/);res=res.filter(p=>{const h=(p.desc+' '+p.pn+' '+p.sn+' '+p.loc).toLowerCase();return t.every(x=>h.includes(x));});}
+  if(stat==='taken')res=res.filter(p=>state.taken[p.id]);
+  if(stat==='avail')res=res.filter(p=>!state.taken[p.id]);
+  return res;
+}
+function renderRows(){
+  const res=currentFilter(),tb=document.getElementById('rows'),hint=document.getElementById('resultHint');
+  if(!res.length){tb.innerHTML='<tr><td colspan="5" class="empty">No parts match. Check spelling or clear filters.</td></tr>';hint.textContent='0 results.';return;}
+  hint.textContent=res.length>LIMIT?('Showing first '+LIMIT+' of '+res.length.toLocaleString()+' — type more to narrow down.'):(res.length.toLocaleString()+' result'+(res.length>1?'s':'')+'.');
+  tb.innerHTML=res.slice(0,LIMIT).map(p=>{const t=state.taken[p.id],tk=!!t;
+    return '<tr class="'+(tk?'taken':'')+'">'+
+      '<td><div class="desc">'+(esc(p.desc)||'—')+'</div>'+
+        '<div class="meta"><span class="stockchip">'+esc(p.stock)+'</span> '+(p.qty?('Qty: '+esc(p.qty)):'')+'</div>'+
+        (p.notes?'<div class="meta">'+esc(p.notes)+'</div>':'')+'</td>'+
+      '<td><div>'+(esc(p.pn)||'—')+'</div><div class="meta">SN: '+(esc(p.sn)||'—')+'</div></td>'+
+      '<td><span class="loc">'+(esc(p.loc)||'—')+'</span></td>'+
+      '<td>'+(tk?'<span class="pill tk">ISSUED</span><div class="takeninfo">👤 '+esc(t.by)+'<br>📅 '+fmtDate(t.ts)+(t.note?'<br>📝 '+esc(t.note):'')+'</div>':'<span class="pill av">ON SHELF</span>')+'</td>'+
+      '<td>'+(tk?'<button class="btn return sm" onclick="doReturn('+p.id+')">↩ Return</button>':'<button class="btn take sm" onclick="askTake('+p.id+')">Issue ▸</button>')+'</td></tr>';}).join('');
+}
+
+function renderTaken(){
+  const ids=Object.keys(state.taken).map(Number),tb=document.getElementById('takenRows');
+  if(!ids.length){tb.innerHTML='<tr><td colspan="5" class="empty">Nothing is issued out right now. 🎉</td></tr>';return;}
+  const items=ids.map(id=>({p:PARTS.find(x=>x.id===id),t:state.taken[id]})).filter(x=>x.p).sort((a,b)=>b.t.ts-a.t.ts);
+  tb.innerHTML=items.map(o=>{const p=o.p,t=o.t;return '<tr class="taken">'+
+    '<td><div class="desc">'+(esc(p.desc)||'—')+'</div><div class="meta"><span class="stockchip">'+esc(p.stock)+'</span> '+(t.qty?('Qty: '+esc(t.qty)):'')+'</div>'+(t.note?'<div class="meta">📝 '+esc(t.note)+'</div>':'')+'</td>'+
+    '<td><div>'+(esc(p.pn)||'—')+'</div><div class="meta">SN: '+(esc(p.sn)||'—')+'</div></td>'+
+    '<td><span class="loc">'+(esc(p.loc)||'—')+'</span></td>'+
+    '<td><span class="person"><span class="av">'+initials(t.by)+'</span>'+esc(t.by)+'</span><div class="meta">📅 '+fmtDate(t.ts)+' · '+fmtTime(t.ts)+'</div></td>'+
+    '<td><button class="btn return sm" onclick="doReturn('+p.id+')">↩ Return</button></td></tr>';}).join('');
+}
+
+function renderLog(){
+  const sel=document.getElementById('logPerson'),cur=sel.value;
+  const people=[...new Set(state.log.map(e=>e.by))].sort();
+  sel.innerHTML='<option value="">All people</option>'+people.map(p=>'<option '+(p===cur?'selected':'')+'>'+esc(p)+'</option>').join('');
+  const fp=sel.value,fa=document.getElementById('logAction').value;
+  let entries=[...state.log];
+  if(fp)entries=entries.filter(e=>e.by===fp);
+  if(fa)entries=entries.filter(e=>e.action===fa);
+  const el=document.getElementById('logList');
+  if(!entries.length){el.innerHTML='<div class="empty">No activity yet.</div>';return;}
+  el.innerHTML=entries.reverse().map(e=>'<div class="logitem">'+
+    '<span class="logbadge '+(e.action==='TAKE'?'t':'r')+'">'+(e.action==='TAKE'?'ISSUED':'RETURN')+'</span>'+
+    '<span class="person"><span class="av">'+initials(e.by)+'</span>'+esc(e.by)+'</span>'+
+    '<span><b>'+(esc(e.desc)||'—')+'</b> <span class="meta">('+(esc(e.pn)||'—')+')</span> · '+esc(e.stock)+' · <span class="loc">'+(esc(e.loc)||'—')+'</span>'+
+      (e.qty?' <span class="meta">· qty '+esc(e.qty)+'</span>':'')+(e.note?' <span class="meta">· '+esc(e.note)+'</span>':'')+'</span>'+
+    '<span class="lt">📅 '+fmtDate(e.ts)+'<br>'+fmtTime(e.ts)+'</span></div>').join('');
+}
+
+function renderAll(){refreshStats();renderRows();renderTaken();renderLog();buildDashboard();}
+
+function askTake(id){
+  pendingTakeId=id;const p=PARTS.find(x=>x.id===id);
+  document.getElementById('mTitle').textContent='Issue this part';
+  document.getElementById('mDesc').innerHTML=(esc(p.desc)||'—')+' · '+(esc(p.pn)||'—')+' · at '+(esc(p.loc)||'—');
+  document.getElementById('mWho').value=whoami.value.trim();
+  document.getElementById('mQty').value=p.qty||'';
+  document.getElementById('mNote').value='';
+  document.getElementById('mDate').textContent='📅 Issue date: '+fmtDate(Date.now());
+  document.getElementById('modal').classList.add('show');
+  document.getElementById('mWho').focus();
+}
+function confirmTake(){
+  const id=pendingTakeId;if(id==null)return;
+  const who=document.getElementById('mWho').value.trim();
+  if(!who){alert('Please enter who is issuing this part.');document.getElementById('mWho').focus();return;}
+  localStorage.setItem(NAMEKEY,who);whoami.value=who;setAvatar();
+  const p=PARTS.find(x=>x.id===id),qty=document.getElementById('mQty').value.trim(),
+    note=document.getElementById('mNote').value.trim(),ts=Date.now();
+  state.taken[id]={by:who,ts,qty,note};
+  state.log.push({id,action:'TAKE',by:who,ts,qty,note,desc:p.desc,pn:p.pn,sn:p.sn,loc:p.loc,stock:p.stock});
+  save();closeModal();renderAll();
+}
+function doReturn(id){
+  const p=PARTS.find(x=>x.id===id);
+  if(!confirm('Mark "'+(p.desc||p.pn)+'" as returned / back on the shelf?'))return;
+  const who=whoami.value.trim()||(state.taken[id]?state.taken[id].by:'unknown'),ts=Date.now();
+  delete state.taken[id];
+  state.log.push({id,action:'RETURN',by:who,ts,qty:'',note:'',desc:p.desc,pn:p.pn,sn:p.sn,loc:p.loc,stock:p.stock});
+  save();renderAll();
+}
+function closeModal(){document.getElementById('modal').classList.remove('show');pendingTakeId=null;}
+
+function cell(v){v=(v==null?'':String(v));return '"'+v.replace(/"/g,'""')+'"';}
+function download(name,content,type){const b=new Blob([content],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+function today(){return new Date().toISOString().slice(0,10);}
+function exportInventory(){
+  const head=['Stock','Description','Part No','Serial No','Location','Qty','Notes','STATUS','ISSUED BY','ISSUE DATE','ISSUE NOTE'];
+  const lines=[head.map(cell).join(',')];
+  PARTS.forEach(p=>{const t=state.taken[p.id];
+    lines.push([p.stock,p.desc,p.pn,p.sn,p.loc,p.qty,p.notes,t?'ISSUED':'ON SHELF',t?t.by:'',t?fmt(t.ts):'',t?t.note:''].map(cell).join(','));});
+  download('Fokker50_inventory_status_'+today()+'.csv','﻿'+lines.join('\r\n'),'text/csv');
+}
+function exportLog(){
+  const head=['Date/Time','Action','Issued By','Part','Part No','Serial No','From Location','Stock','Qty','Note'];
+  const lines=[head.map(cell).join(',')];
+  state.log.forEach(e=>lines.push([fmt(e.ts),e.action==='TAKE'?'ISSUED':'RETURN',e.by,e.desc,e.pn,e.sn,e.loc,e.stock,e.qty,e.note].map(cell).join(',')));
+  download('Fokker50_history_'+today()+'.csv','﻿'+lines.join('\r\n'),'text/csv');
+}
+function exportBackup(){download('Fokker50_backup_'+today()+'.json',JSON.stringify(state),'application/json');}
+function importBackup(f){const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!s.taken)throw 0;
+  if(confirm('Restore backup? This replaces current status on this PC.')){state=s;save();renderAll();alert('Restored.');}}catch(e){alert('Not a valid backup file.');}};r.readAsText(f);}
+
+document.getElementById('search').addEventListener('input',renderRows);
+document.getElementById('fStock').addEventListener('change',renderRows);
+document.getElementById('fStatus').addEventListener('change',renderRows);
+document.getElementById('clearBtn').addEventListener('click',()=>{document.getElementById('search').value='';document.getElementById('fStock').value='';document.getElementById('fStatus').value='';renderRows();});
+document.getElementById('mConfirm').addEventListener('click',confirmTake);
+document.getElementById('mCancel').addEventListener('click',closeModal);
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+document.getElementById('logPerson').addEventListener('change',renderLog);
+document.getElementById('logAction').addEventListener('change',renderLog);
+document.getElementById('exportLog').addEventListener('click',exportLog);
+document.getElementById('expInv').addEventListener('click',exportInventory);
+document.getElementById('expBackup').addEventListener('click',exportBackup);
+document.getElementById('impBackup').addEventListener('click',()=>document.getElementById('impFile').click());
+document.getElementById('impFile').addEventListener('change',e=>{if(e.target.files[0])importBackup(e.target.files[0]);});
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');document.getElementById('view-'+t.dataset.tab).classList.add('active');}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if(e.key==='Enter'&&document.getElementById('modal').classList.contains('show'))confirmTake();});
+
+renderAll();
+</script>
+</body>
+</html>
